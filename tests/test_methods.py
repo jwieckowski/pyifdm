@@ -1,4 +1,4 @@
-# Copyright (c) 2022-2023 Jakub Więckowski, Bartłomiej Kizielewicz
+# Copyright (c) 2022-2026 Jakub Więckowski, Bartłomiej Kizielewicz & contributors
 
 import numpy as np
 from pyifdm.methods import *
