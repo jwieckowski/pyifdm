@@ -1,75 +1,61 @@
-# Copyright (c) 2023 Bartłomiej Kizielewicz
+# Copyright (c) 2022-2026 Jakub Więckowski & contributors
 
-from .waspas.ifs import ifs
-from .ifs.score import chen_score_1
-from ..helpers import rank
+from __future__ import annotations
 
-from .validator import Validator
+from typing import Callable, Optional
+
+import numpy as np
+
+from .base import IFMCDAMethod
+from pyifdm.utils.score import chen_score_1
 
 
-class ifWASPAS():
-    def __init__(self, score=chen_score_1, normalization=None, v=0.5):
-        """
-        Creates Intuitionistic Fuzzy WASPAS method object with normalization and score functions
+class ifWASPAS(IFMCDAMethod):
+    """Intuitionistic Fuzzy WASPAS (Weighted Aggregated Sum Product Assessment)."""
 
-        Parameters
-        ----------
-            score: callable, default=chen_score_1
-                Function used to calculate score between two IFS
+    descending = True
+    requires_mixed_types = False
 
-            normalization: callable, default=None
-                Function used to normalize the decision matrix
-
-            v: float, default=0.5
-                The aggregating coefficient of decision precision
-
-        """
-
-        self.normalization = normalization
+    def __init__(
+        self,
+        score: Callable = chen_score_1,
+        normalization: Optional[Callable] = None,
+        v: float = 0.5,
+        logger=None,
+    ) -> None:
+        super().__init__(logger=logger)
         self.score = score
-        self.v = v
-        self.__descending = True
+        self.normalization = normalization
+        self.v = float(v)
 
-    def __call__(self, matrix, weights, types):
-        """
-        Calculates the alternatives preferences
+    def _evaluate(
+        self,
+        matrix: np.ndarray,
+        weights: np.ndarray,
+        types: np.ndarray,
+    ) -> np.ndarray:
+        if self.normalization is not None:
+            nmatrix = np.asarray(self.normalization(matrix, types), dtype=float)
+        else:
+            nmatrix = np.asarray(matrix, dtype=float).copy()
+        self._log_step("normalized_matrix", nmatrix, "Normalized decision matrix")
 
-        Parameters
-        ----------
-            matrix : ndarray
-                Decision matrix / alternatives data.
-                Alternatives are in rows and Criteria are in columns.
+        w = np.asarray(weights, dtype=float)
+        if w.ndim == 1:
+            w = np.repeat(w, 2).reshape((len(w), 2))
+        self._log_step("weights", w, "Criterion weights (IFS form)")
 
-            weights : ndarray
-                Vector of criteria weights in a crisp or Intuitionistic Fuzzy form
+        wsm_p = 1 - np.prod((1 - nmatrix[:, :, 0]) ** w[:, 0], axis=1)
+        wsm_q = np.prod((nmatrix[:, :, 1] ** w[:, 1]), axis=1)
+        Q1 = 0.5 * (self.score(np.vstack([wsm_p, wsm_q]).T) + 1)
+        self._log_step("wsm_score", Q1, "WSM-based assessment score")
 
-            types : ndarray
-                Types of criteria, 1 profit, -1 cost.
-                Criteria types cannot be all profit or all cost.
+        wpm_p = np.prod(nmatrix[:, :, 0] ** w[:, 0], axis=1)
+        wpm_q = 1 - np.prod((1 - nmatrix[:, :, 1]) ** w[:, 1], axis=1)
+        Q2 = 0.5 * (self.score(np.vstack([wpm_p, wpm_q]).T) + 1)
+        self._log_step("wpm_score", Q2, "WPM-based assessment score")
 
-        Returns
-        ----------
-            ndarray:
-                Preference calculated for alternatives. Greater values are placed higher in ranking
-        """
-        # validate data
-        Validator.ifs_validation(matrix, weights, types)
-
-        self.preferences = ifs(matrix, weights, types, self.normalization, self.score, self.v).astype(float)
-        return self.preferences
-
-    def rank(self):
-        """
-            Calculates the alternatives ranking based on the obtained preferences
-
-            Returns
-            ----------
-                ndarray:
-                    Ranking of alternatives
-        """
-        try:
-            return rank(self.preferences, self.__descending)
-        except AttributeError:
-            raise AttributeError('Cannot calculate ranking before assessment')
-        except:
-            raise ValueError('Error occurred in ranking calculation')
+        prefs = np.asarray(self.v * Q1 + (1 - self.v) * Q2, dtype=float)
+        self._log_step("preferences", prefs, "Combined WASPAS assessment score")
+        
+        return prefs

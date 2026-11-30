@@ -1,70 +1,57 @@
-# Copyright (c) 2023 Jakub Więckowski
+# Copyright (c) 2023-2026 Jakub Więckowski & contributors
 
-from .wsm.ifs import ifs
-from .ifs.score import chen_score_1
-from ..helpers import rank
+from __future__ import annotations
 
-from .validator import Validator
+from typing import Callable, Optional
 
-class ifWSM():
-    def __init__(self, score=chen_score_1, normalization=None):
-        """
-        Creates Intuitionistic Fuzzy WSM method object with normalization and score functions
+import numpy as np
 
-        Parameters
-        ----------
-            score: callable, default=chen_score_1
-                Function used to calculate score between two IFS
-            
-            normalization: callable, default=None
-                Function used to normalize the decision matrix
+from .base import IFMCDAMethod
+from pyifdm.utils.score import chen_score_1
 
-        """
 
-        self.normalization = normalization
+class ifWSM(IFMCDAMethod):
+    """Intuitionistic Fuzzy WSM (Weighted Sum Model)."""
+
+    descending = True
+    requires_mixed_types = False
+
+    def __init__(
+        self,
+        score: Callable = chen_score_1,
+        normalization: Optional[Callable] = None,
+        logger=None,
+    ) -> None:
+        super().__init__(logger=logger)
         self.score = score
-        self.__descending = True
+        self.normalization = normalization
 
-    def __call__(self, matrix, weights, types):
-        """
-        Calculates the alternatives preferences
+    def _evaluate(
+        self,
+        matrix: np.ndarray,
+        weights: np.ndarray,
+        types: np.ndarray,
+    ) -> np.ndarray:
+        if self.normalization is not None:
+            nmatrix = np.asarray(self.normalization(matrix, types), dtype=float)
+        else:
+            nmatrix = np.asarray(matrix, dtype=float).copy()
+        self._log_step("normalized_matrix", nmatrix, "Normalized decision matrix")
 
-        Parameters
-        ----------
-            matrix : ndarray
-                Decision matrix / alternatives data.
-                Alternatives are in rows and Criteria are in columns.
+        w = np.asarray(weights, dtype=float)
+        if w.ndim == 1:
+            w = np.repeat(w, 2).reshape((len(w), 2))
+        self._log_step("weights", w, "Criterion weights (IFS form)")
 
-            weights : ndarray
-                Vector of criteria weights in a crisp or Intuitionistic Fuzzy form
+        wmatrix = np.zeros_like(nmatrix, dtype=float)
+        wmatrix[:, :, 0] = 1 - (1 - nmatrix[:, :, 0]) ** w[:, 0]
+        wmatrix[:, :, 1] = nmatrix[:, :, 1] ** w[:, 1]
+        self._log_step("weighted_matrix", wmatrix, "Weighted decision matrix")
 
-            types : ndarray
-                Types of criteria, 1 profit, -1 cost.
-                Criteria types cannot be all profit or all cost.
+        Q = np.sum(wmatrix, axis=1)
+        self._log_step("sum_vector", Q, "Sum of weighted IFS values")
 
-        Returns
-        ----------
-            ndarray:
-                Preference calculated for alternatives. Greater values are placed higher in ranking
-        """
-        # validate data
-        Validator.ifs_validation(matrix, weights, types)
-
-        self.preferences = ifs(matrix, weights, types, self.normalization, self.score).astype(float)
-        return self.preferences
-
-    def rank(self):
-        """
-            Calculates the alternatives ranking based on the obtained preferences
-
-            Returns
-            ----------
-                ndarray:
-                    Ranking of alternatives
-        """
-        try:
-            return rank(self.preferences, self.__descending)
-        except AttributeError:
-            raise AttributeError('Cannot calculate ranking before assessment')
-        except:
-            raise ValueError('Error occurred in ranking calculation')
+        prefs = np.array([self.score(q) for q in Q], dtype=float)
+        self._log_step("preferences", prefs, "Assessment scores")
+        
+        return prefs
