@@ -8,7 +8,6 @@ can run even when algorithm subpackages (aras/, topsis/, …) are absent.
 """
 
 from .base import IFMCDAMethod
-from .validator import Validator
 
 __all__ = [
     "IFMCDAMethod",

@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Jakub Więckowski & contributors
 
-"""Unit tests for pyifdm.methods.validator.Validator"""
+"""Unit tests for Validator"""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from pyifdm.methods.validator import Validator
+from pyifdm.validator import Validator
 
 
 def test_validate_ifs_element_ok():
