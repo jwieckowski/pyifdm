@@ -1,4 +1,4 @@
-# Copyright (c) 2023 Jakub Więckowski
+# Copyright (c) 2023-2026 Jakub Więckowski & contributors
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -31,22 +31,17 @@ def single_ifs_bar_plot(ifs, title=None, ax=None):
     if ax is None:
         ax = plt.gca()
 
-    # Create a bar plot with grid and edge color
     ax.bar(categories, values, color=['dodgerblue', 'red', 'gray'], edgecolor='black', alpha=0.7)
 
-    # Add values on top of the bars
     for i, value in enumerate(values):
         ax.text(i, value + 0.01, f'{value:.2f}', ha='center', va='bottom')
 
-    # Add labels and title
     ax.set_ylabel('Degree of Belief')
     ax.set_title(title if title else 'Intuitionistic Fuzzy Set')
 
-    # Add grid
     ax.grid(axis='y', linestyle='--', alpha=0.7)
     ax.set_axisbelow(True)
 
-    # adjust ylim
     ax.set_ylim([0, max(ifs)+0.1*max(ifs)])
 
     return ax

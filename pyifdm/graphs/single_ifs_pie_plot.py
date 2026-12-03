@@ -1,4 +1,4 @@
-# Copyright (c) 2023 Jakub Więckowski
+# Copyright (c) 2023-2026 Jakub Więckowski & contributors
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -31,11 +31,9 @@ def single_ifs_pie_plot(ifs, title=None, ax=None):
     if ax is None:
         ax = plt.gca()
 
-    # Create a pie plot
     colors = ['dodgerblue', 'red', 'gray']
     ax.pie(values, labels=categories, autopct='%1.1f%%', startangle=90, colors=colors, wedgeprops=dict(edgecolor='black'))
 
-    # Add title
     ax.set_title(title if title else 'Intuitionistic Fuzzy Set')
 
     return ax

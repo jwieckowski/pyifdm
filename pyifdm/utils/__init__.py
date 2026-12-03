@@ -8,6 +8,7 @@ from . import normalization
 from . import score
 from . import distance
 from . import similarity
+from . import helpers
 
 from .normalization import (
     ecer_normalization,
@@ -50,12 +51,19 @@ from .similarity import (
     li_xu_similarity,
     ye_similarity,
 )
+from .helpers import (
+    rank,
+    generate_ifs_matrix,
+)
 
 __all__ = [
     "normalization",
     "score",
     "distance",
     "similarity",
+    "helpers",
+    "rank",
+    "generate_ifs_matrix",
     # normalization
     "ecer_normalization",
     "max_normalization",

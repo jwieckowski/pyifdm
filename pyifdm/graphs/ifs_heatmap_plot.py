@@ -1,4 +1,4 @@
-# Copyright (c) 2023 Jakub Więckowski
+# Copyright (c) 2023-2026 Jakub Więckowski & contributors
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -31,19 +31,15 @@ def ifs_heatmap_plot(ifs_matrix, cmap='Blues', labels=None, ax=None):
     The matrix plot displays the degree of belief for membership, non-membership, and uncertainty of multiple Intuitionistic Fuzzy Sets.
     """
 
-    # Convert the ifs_matrix to a NumPy array for compatibility
     ifs_matrix = np.array(ifs_matrix)
 
     if ax is None:
         ax = plt.gca()
 
-    # Create matrix plot
     im = ax.imshow(ifs_matrix, cmap=cmap, vmin=0, vmax=1)
 
-    # Normalize the threshold to the images color range.
     threshold = im.norm(ifs_matrix.max())/2.
 
-    # Set labels and title
     if labels is None:
         labels = [f'IFS {i+1}' for i in range(len(ifs_matrix))]
 
@@ -56,16 +52,13 @@ def ifs_heatmap_plot(ifs_matrix, cmap='Blues', labels=None, ax=None):
     kw = dict(horizontalalignment="center", verticalalignment="center")
     textcolors=("black", "white")
 
-    # Get the formatter in case a string is supplied
     valfmt = matplotlib.ticker.StrMethodFormatter("{x:.2f}")
 
-    # Loop over data dimensions and create text annotations.
-    for i in range(len(ifs_matrix)):
-        for j in range(len(ifs_matrix)):
+    for i in range(ifs_matrix.shape[0]):
+        for j in range(ifs_matrix.shape[1]):
             kw.update(color=textcolors[int(im.norm(ifs_matrix[i, j]) > threshold)])
             im.axes.text(j, i, valfmt(ifs_matrix[i, j], None), **kw)
 
-    # Display colorbar
     cbar = ax.figure.colorbar(im, ax=ax)
     cbar.set_label('Degree of Belief')
 

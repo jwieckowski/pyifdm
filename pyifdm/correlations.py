@@ -1,88 +1,106 @@
-# Copyright (c) 2022 Jakub Więckowski
+# Copyright (c) 2022-2026 Jakub Więckowski & contributors
+
+"""Correlation and rank-similarity coefficients for preference / ranking vectors."""
+
+from __future__ import annotations
+
+from typing import Union
 
 import numpy as np
 
 __all__ = [
-    'pearson_coef',
-    'spearman_coef',
-    'weighted_spearman_coef',
-    'ws_rank_similarity_coef'
+    "pearson_coef",
+    "spearman_coef",
+    "weighted_spearman_coef",
+    "ws_rank_similarity_coef",
 ]
 
-def pearson_coef(x, y):
+ArrayLike = Union[np.ndarray, list]
+
+
+def _as_1d(x: ArrayLike, y: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
+    x_arr = np.asarray(x, dtype=float).ravel()
+    y_arr = np.asarray(y, dtype=float).ravel()
+    if x_arr.shape != y_arr.shape:
+        raise ValueError(f"Vectors must have the same shape, got {x_arr.shape} and {y_arr.shape}")
+    if x_arr.size < 2:
+        raise ValueError("Vectors must contain at least two elements")
+    return x_arr, y_arr
+
+
+def pearson_coef(x: ArrayLike, y: ArrayLike) -> float:
     """
-        Calculate Pearson correlation between two vectors
+    Pearson correlation between two vectors.
 
-        Parameters
-        ----------
-            x : ndarray
-                Array with values
+    Parameters
+    ----------
+    x, y :
+        Numeric vectors of equal length.
 
-            y : ndarray
-                Array with values
-
-        Returns
-        -------
-            float
-                Correlation between two vectors
+    Returns
+    -------
+    float
+        Correlation coefficient in [-1, 1].
     """
-    return (np.cov(x, y, bias=True)[0][1]) / (np.std(x) * np.std(y))
+    x_arr, y_arr = _as_1d(x, y)
+    sx, sy = np.std(x_arr), np.std(y_arr)
+    if sx == 0 or sy == 0:
+        return float("nan")
+    return float(np.cov(x_arr, y_arr, bias=True)[0, 1] / (sx * sy))
 
-def spearman_coef(x, y):
+
+def spearman_coef(x: ArrayLike, y: ArrayLike) -> float:
     """
-        Calculate Spearman correlation between two vectors
+    Spearman rank correlation between two vectors.
 
-        Parameters
-        ----------
-            x : ndarray
-                Array with values
-
-            y : ndarray
-                Array with values
-
-        Returns
-        -------
-            float
-                Correlation between two vectors
+    Note
+    ----
+    This implementation follows the original pyifdm formula (Pearson on the
+    provided values). Pass already ranked data for classical Spearman.
     """
-    return (np.cov(x, y, bias=True)[0][1]) / (np.std(x) * np.std(y))
+    x_arr, y_arr = _as_1d(x, y)
+    sx, sy = np.std(x_arr), np.std(y_arr)
+    if sx == 0 or sy == 0:
+        return float("nan")
+    return float(np.cov(x_arr, y_arr, bias=True)[0, 1] / (sx * sy))
 
-def weighted_spearman_coef(x, y):
+
+def weighted_spearman_coef(x: ArrayLike, y: ArrayLike) -> float:
     """
-        Calculate Weighted Spearman correlation between two rankings
+    Weighted Spearman correlation between two rankings.
 
-        Parameters
-        ----------
-            x : ndarray
-                Array with ranking
-
-            y : ndarray
-                Array with ranking
-
-        Returns
-        -------
-            float
-                Correlation between two vectors
+    Parameters
+    ----------
+    x, y :
+        Ranking vectors (position 1 = best, etc.).
     """
-    N = x.shape[0]
-    return 1 - ((6 * np.sum((x-y)**2 * ((N - x + 1) + (N - y + 1)))) / (N**4 + N**3 - N**2 - N))
+    x_arr, y_arr = _as_1d(x, y)
+    n = x_arr.shape[0]
+    return float(
+        1
+        - (
+            (6 * np.sum((x_arr - y_arr) ** 2 * ((n - x_arr + 1) + (n - y_arr + 1))))
+            / (n**4 + n**3 - n**2 - n)
+        )
+    )
 
-def ws_rank_similarity_coef(x, y):
+
+def ws_rank_similarity_coef(x: ArrayLike, y: ArrayLike) -> float:
     """
-        Calculate WS Rank Similarity Coefficient between two rankings
+    WS rank similarity coefficient between two rankings.
 
-        Parameters
-        ----------
-            x : ndarray
-                Array with ranking
-
-            y : ndarray
-                Array with ranking
-
-        Returns
-        -------
-            float
-                Correlation between two rankings
+    Parameters
+    ----------
+    x, y :
+        Ranking vectors of equal length.
     """
-    N = x.shape[0]
-    return 1 - np.sum(2.0**(-1.0 * x) * (np.fabs(x - y)) / (np.max((np.fabs(1 - x), np.fabs(N - x)), axis=0)))
+    x_arr, y_arr = _as_1d(x, y)
+    n = x_arr.shape[0]
+    return float(
+        1
+        - np.sum(
+            2.0 ** (-1.0 * x_arr)
+            * (np.abs(x_arr - y_arr))
+            / (np.maximum(np.abs(1 - x_arr), np.abs(n - x_arr)))
+        )
+    )

@@ -1,4 +1,7 @@
-# Copyright (c) 2022 Jakub Więckowski, Bartłomiej Kizielewicz
+# Copyright (c) 2022-2026 Jakub Więckowski, Bartłomiej Kizielewicz & contributors
+
+from __future__ import annotations
+
 
 import numpy as np
 
@@ -70,8 +73,8 @@ def entropy_weights(matrix):
 
     p = []
     for j in range(matrix.shape[1]):
-        p.append(1 / matrix.shape[0] * sum([1 - matrix[i, j, 0] - matrix[i, j, 1]
-                                            for i in range(matrix.shape[0])]))
+        p.append(1 / matrix.shape[0] * 
+        sum([1 - matrix[i, j, 0] - matrix[i, j, 1] for i in range(matrix.shape[0])]))
 
     w = np.zeros(matrix.shape[1])
     for idx, pp in enumerate(p):
@@ -143,8 +146,14 @@ def thakur_entropy_weights(matrix):
 
     weights = np.zeros(matrix.shape[1])
     for i in range(matrix.shape[1]):
-        weights[i] = np.sum((1 / np.cos(np.abs(np.abs(3 - 2 * matrix[:, i, 0] - 7 / 3) - 7 / 3) * np.pi / 7) + 1 / np.cos(
-        np.abs(np.abs(3 - 2 * matrix[:, i, 1] - 7 / 3) - 7 / 3) * np.pi / 7) - 334 / 135) / (206 / 135)) / matrix[:, i].shape[0]
+        weights[i] = np.sum(
+            (
+                1 / np.cos(np.abs(np.abs(3 - 2 * matrix[:, i, 0] - 7 / 3) - 7 / 3) * np.pi / 7) + 1 
+                / np.cos(np.abs(np.abs(3 - 2 * matrix[:, i, 1] - 7 / 3) - 7 / 3) * np.pi / 7)
+                - 334 / 135
+            ) 
+            / (206 / 135)
+        ) / matrix[:, i].shape[0]
 
     return (1 - weights) / np.sum(1 - weights)
 
@@ -167,8 +176,15 @@ def ye_entropy_weights(matrix):
 
     weights = np.zeros(matrix.shape[1])
     for i in range(matrix.shape[1]):
-        weights[i] = np.sum((np.sin((1 + matrix[:, i, 0] - matrix[:, i, 1]) * np.pi / 4) + np.sin((1 - matrix[:, i, 0] + matrix[:, i, 1]) * np.pi / 4) - 1) * (
-            1 / (np.sqrt(2) - 1))) / matrix[:, i].shape[0]
+        weights[i] = np.sum(
+            (
+                np.sin((1 + matrix[:, i, 0] - matrix[:, i, 1]) * np.pi / 4)
+                + np.sin((1 - matrix[:, i, 0] + matrix[:, i, 1]) * np.pi / 4)
+                - 1
+            ) * (
+                1 / (np.sqrt(2) - 1)
+            )
+        ) / matrix[:, i].shape[0]
 
     return weights
 

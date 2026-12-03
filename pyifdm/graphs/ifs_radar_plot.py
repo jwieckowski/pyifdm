@@ -1,4 +1,4 @@
-# Copyright (c) 2023 Jakub Więckowski
+# Copyright (c) 2023-2026 Jakub Więckowski & contributors
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -35,17 +35,14 @@ def ifs_radar_plot(ifses, labels=None, title=None, ax=None):
     num_vars = len(ifses[0])
     angles = np.linspace(0, 2 * np.pi, num_vars, endpoint=False).tolist()
 
-    # The plot is circular, so we need to close the plot loop by appending the start element to the end
     ifses += [ifses[0]]
     angles += [angles[0]]
 
-    # Plot each IFS
     for i in range(num_ifses):
         values = ifses[i]
         values += [values[0]]
         ax.fill(angles, values, alpha=0.25, label=labels[i] if labels else f'IFS {i + 1}')
 
-    # Add labels and title
     ax.set_theta_offset(np.pi / 2)
     ax.set_theta_direction(-1)
     ax.set_rlabel_position(0)
